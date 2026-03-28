@@ -1,0 +1,111 @@
+{
+  "projectType": "saas",
+  "projectName": "TaskFlow Pro",
+  "projectDescription": "A full-stack task and project management platform with role-based access control for development teams.",
+  "theme": "almond",
+  "primaryColor": "#4F7CFF",
+  "lightColor": "#EEF2FF",
+  "darkColor": "#1E2A5E",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "environment-setup"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/roles-and-permissions",
+              "concepts/task-workflow",
+              "concepts/data-model"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/authentication",
+              "features/projects",
+              "features/tasks",
+              "features/users"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/backend",
+              "architecture/frontend"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/auth",
+              "api/users",
+              "api/projects",
+              "api/tasks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Role-based access control with three roles: Admin, Project Manager, and Developer",
+    "Task lifecycle management with states: TODO → IN_PROGRESS → IN_REVIEW → DONE",
+    "Project management with ownership and archiving",
+    "JWT-based authentication with Argon2id password hashing",
+    "REST API with Swagger/OpenAPI documentation",
+    "Next.js 15 frontend with shadcn/ui components",
+    "PostgreSQL relational database with Knex.js migrations",
+    "Modular domain-driven backend architecture"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/register",
+    "POST /api/v1/login",
+    "GET /api/v1/usuario/me",
+    "GET /api/v1/usuario",
+    "PUT /api/v1/usuario",
+    "PUT /api/v1/usuario/perfil",
+    "PUT /api/v1/usuario/estado",
+    "PUT /api/v1/usuario/pm",
+    "GET /api/v1/usuario/buscar",
+    "POST /api/v1/proyecto",
+    "GET /api/v1/proyecto",
+    "GET /api/v1/proyecto/pm",
+    "PUT /api/v1/proyecto",
+    "PUT /api/v1/proyecto/pm",
+    "PUT /api/v1/proyecto/editar",
+    "DELETE /api/v1/proyecto",
+    "POST /api/v1/tareas",
+    "GET /api/v1/tareas",
+    "GET /api/v1/tareas/adm",
+    "GET /api/v1/tareas/proyecto",
+    "PUT /api/v1/tareas/curso/dev",
+    "PUT /api/v1/tareas/curso",
+    "PUT /api/v1/tareas/review",
+    "PUT /api/v1/tareas/review/dev",
+    "PUT /api/v1/tareas/done",
+    "PUT /api/v1/tareas/actualizar",
+    "DELETE /api/v1/tarea"
+  ]
+}

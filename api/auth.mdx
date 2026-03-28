@@ -1,0 +1,107 @@
+---
+title: 'Authentication'
+description: 'Register a new account and log in to obtain an access token.'
+---
+
+Base URL: `http://localhost:3001/api/v1`
+
+All successful responses follow the envelope:
+
+```json
+{ "success": true, "message": "...", "data": { ... } }
+```
+
+Errors return:
+
+```json
+{ "success": false, "message": "...", "errors": [...] }
+```
+
+---
+
+### POST /register
+
+Create a new user account. No token is issued on registration.
+
+<Note>No authentication required.</Note>
+
+**Request body**
+
+<ParamField path="nombre" type="string" required>Full name of the user.</ParamField>
+<ParamField path="email" type="string" required>Email address. Must be unique.</ParamField>
+<ParamField path="password" type="string" required>Plain-text password. Hashed before storage.</ParamField>
+
+**Example request**
+
+```bash
+curl -X POST http://localhost:3001/api/v1/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "Ada Lovelace",
+    "email": "ada@example.com",
+    "password": "Secure123"
+  }'
+```
+
+**Example response** — `201 Created`
+
+```json
+{
+  "success": true,
+  "message": "User registered successfully.",
+  "data": {
+    "id_usuario": 42,
+    "nombre": "Ada Lovelace",
+    "email": "ada@example.com",
+    "rol": 1
+  }
+}
+```
+
+---
+
+### POST /login
+
+Authenticate with email and password. Returns a JWT access token.
+
+<Note>No authentication required.</Note>
+
+**Request body**
+
+<ParamField path="email" type="string" required>Registered email address.</ParamField>
+<ParamField path="password" type="string" required>Account password.</ParamField>
+
+**Example request**
+
+```bash
+curl -X POST http://localhost:3001/api/v1/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "ada@example.com",
+    "password": "Secure123"
+  }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Login successful.",
+  "data": {
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "usuario": {
+      "id_usuario": 42,
+      "nombre": "Ada Lovelace",
+      "email": "ada@example.com",
+      "rol": 1
+    }
+  }
+}
+```
+
+Use the returned `accessToken` as a Bearer token in the `Authorization` header for all authenticated endpoints:
+
+```bash
+Authorization: Bearer <accessToken>
+```

@@ -1,0 +1,214 @@
+---
+title: 'Frontend architecture'
+description: 'Next.js 15 App Router structure and state management.'
+---
+
+The frontend is a Next.js application in the `frontend/` directory. It uses the App Router with route groups to separate unauthenticated and authenticated layouts, and communicates with the Express API through a typed services layer.
+
+## Tech stack
+
+| Technology | Version | Role |
+|---|---|---|
+| Next.js | 15 | React framework / App Router |
+| React | 19 | UI rendering |
+| Tailwind CSS | 3 | Utility-first styling |
+| shadcn/ui | — | Owned component library |
+| Zustand | 5 | Client-side state management |
+| Axios | — | HTTP client |
+| Zod | — | Schema validation |
+| React Hook Form | — | Form state and submission |
+
+## Source directory structure
+
+```text
+frontend/src/
+├── app/
+│   ├── layout.js              # Root layout
+│   ├── page.jsx               # Root redirect
+│   ├── globals.css
+│   ├── (auth)/
+│   │   ├── layout.js          # Auth layout (centered card, no sidebar)
+│   │   ├── login/
+│   │   └── register/
+│   └── (dashboard)/
+│       ├── layout.js          # Dashboard layout (sidebar + topbar)
+│       ├── dashboard/
+│       ├── projects/
+│       ├── tasks/
+│       ├── users/
+│       └── admin/
+├── components/
+│   ├── ui/                    # shadcn/ui primitives (Button, Input, Dialog…)
+│   ├── sidebar/
+│   ├── Proyectos/
+│   ├── TareaCard/
+│   └── ColumnasTareas/
+├── hooks/
+│   ├── useProyectos.js
+│   ├── useTareas.js
+│   ├── useAllTareas.js
+│   ├── useUsuarios.js
+│   └── use-mobile.js
+├── services/
+│   ├── auth.services.js
+│   ├── proyectos.service.js
+│   ├── tareas.service.js
+│   ├── usuarios.service.js
+│   └── admin.service.js
+├── store/
+│   └── authStore.js
+└── lib/
+    └── axios.js               # Axios instance with baseURL and auth interceptor
+```
+
+## App Router layout
+
+Next.js route groups (folders wrapped in parentheses) split the application into two layout trees without affecting the URL structure.
+
+### `(auth)` group
+
+Contains `/login` and `/register`. The `(auth)/layout.js` renders a minimal centered layout with no navigation chrome. Unauthenticated users land here.
+
+### `(dashboard)` group
+
+Contains all protected pages: `/dashboard`, `/projects`, `/tasks`, `/users`, and `/admin`. The `(dashboard)/layout.js` renders the persistent sidebar and top bar. Pages in this group read authentication state from the Zustand store and redirect to `/login` if `isLogged` is false.
+
+<Note>
+  Route groups are a Next.js convention. The parentheses in `(auth)` and `(dashboard)` are not part of the URL — `/login` and `/dashboard` are the actual paths.
+</Note>
+
+## Services layer
+
+Every API resource has a dedicated service file in `src/services/`. Each file exports async functions that call the shared Axios instance. No page or component calls Axios directly.
+
+<CodeGroup>
+
+```javascript auth.services.js
+import api from '@/lib/axios'
+
+export const loginService = async (data) => {
+  const res = await api.post('/login', data)
+  return res.data
+}
+
+export const registerService = async (data) => {
+  const res = await api.post('/register', data)
+  return res.data
+}
+```
+
+```javascript proyectos.service.js
+import api from '@/lib/axios'
+
+export const getProyectosService    = async ()     => (await api.get('/proyecto')).data
+export const getMyProyectosService  = async ()     => (await api.get('/proyecto/pm')).data
+export const crearProyectoService   = async (data) => (await api.post('/proyecto', data)).data
+export const editarProyectoService  = async (data) => (await api.put('/proyecto/editar', data)).data
+export const eliminarProyectoService = async (id)  =>
+  (await api.delete('/proyecto', { data: { id_proyecto: id } })).data
+```
+
+```javascript admin.service.js
+import api from '@/lib/axios'
+
+export const getAllTareasService = async (page = 1, limit = 10) =>
+  (await api.get(`/tareas/adm?page=${page}&limit=${limit}`)).data
+
+export const editarTareaService   = async (data) => (await api.put('/tareas/actualizar', data)).data
+export const eliminarTareaService = async (id)   =>
+  (await api.delete('/tarea', { data: { id_tarea: id } })).data
+```
+
+</CodeGroup>
+
+The five service files map directly to backend modules:
+
+| Service file | Backend module | Responsible for |
+|---|---|---|
+| `auth.services.js` | `auth/` | Login and registration |
+| `proyectos.service.js` | `proyectos/` | Project CRUD + task creation |
+| `tareas.service.js` | `tareas/` | Task operations for assigned users |
+| `usuarios.service.js` | `usuarios/` | User search and management |
+| `admin.service.js` | `tareas/` (admin endpoints) | Admin-scoped task operations |
+
+## Custom hooks
+
+Data-fetching logic lives in `src/hooks/` rather than directly in page components. Each hook wraps one or more service calls, manages `loading` and `error` state, and returns a `refetch` function to trigger revalidation.
+
+```javascript
+// hooks/useProyectos.js
+export const useProyectos = () => {
+  const rol = useAuthStore((state) => state.usuario?.rol)
+
+  const fetchProyectos = useCallback(async () => {
+    const res = rol === 3
+      ? await getProyectosService()      // admin: all projects
+      : await getMyProyectosService()    // PM: only owned projects
+    setProyectos(res.data)
+  }, [rol])
+
+  return { proyectos, loading, error, refetch: fetchProyectos }
+}
+```
+
+Hooks read the user's role from the Zustand store to decide which API endpoint to call, keeping role-conditional logic out of page components.
+
+## Zustand auth store
+
+Client-side authentication state is managed in `src/store/authStore.js` using Zustand with the `persist` middleware.
+
+```javascript
+export const useAuthStore = create(
+  persist(
+    (set) => ({
+      usuario:  null,   // { id, nombre, email, rol }
+      token:    null,   // JWT string
+      isLogged: false,
+
+      login: (usuario, token) => {
+        localStorage.setItem('token', token)
+        set({ usuario, token, isLogged: true })
+      },
+
+      logout: () => {
+        localStorage.removeItem('token')
+        set({ usuario: null, token: null, isLogged: false })
+      }
+    }),
+    { name: 'auth-storage' }  // localStorage key
+  )
+)
+```
+
+The store persists to `localStorage` under the key `auth-storage`, so the session survives a page refresh. The Axios instance reads `token` from the store (or directly from `localStorage`) to attach the `Authorization` header on every request.
+
+<Warning>
+  The token is stored in `localStorage`. This is acceptable for the current scope but is susceptible to XSS. A hardened deployment should move to `httpOnly` cookies.
+</Warning>
+
+## Zod validation
+
+Each form uses a Zod schema to validate input before submission. The schemas mirror the validation rules enforced by the backend validators, so error feedback is consistent whether the error is caught client-side or returned by the API.
+
+Zod schemas are used with React Hook Form's `zodResolver`, which integrates schema validation into the form's submit and change handlers and surfaces field-level errors in real time.
+
+## shadcn/ui components
+
+UI primitives (Button, Input, Dialog, Select, etc.) live in `src/components/ui/`. These files are part of the project — they are not an external dependency that is imported from `node_modules`. This means:
+
+- Components can be modified freely without a library upgrade.
+- There is no version mismatch between the component source and the installed package.
+- New primitives can be added using the shadcn CLI (`npx shadcn add <component>`), which copies the source into `src/components/ui/`.
+
+Higher-level feature components (`Proyectos/`, `TareaCard/`, `ColumnasTareas/`, `sidebar/`) compose the shadcn primitives.
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Architecture overview" icon="sitemap" href="/architecture/overview">
+    How the frontend and backend fit together, CORS setup, and the authentication flow.
+  </Card>
+  <Card title="Backend architecture" icon="server" href="/architecture/backend">
+    Domain-driven module structure, middleware pipeline, Knex.js migrations, and logging.
+  </Card>
+</CardGroup>

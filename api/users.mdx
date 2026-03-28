@@ -1,0 +1,256 @@
+---
+title: 'Users'
+description: 'Manage user profiles, roles, and account status.'
+---
+
+Base URL: `http://localhost:3001/api/v1`
+
+**Role values:** `1` = Developer, `2` = Project Manager, `3` = Admin
+
+---
+
+### GET /usuario/me
+
+Returns the authenticated user's own profile.
+
+<Note>Requires authentication. Any role.</Note>
+
+**Example request**
+
+```bash
+curl http://localhost:3001/api/v1/usuario/me \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Profile retrieved.",
+  "data": {
+    "id_usuario": 42,
+    "nombre": "Ada Lovelace",
+    "email": "ada@example.com",
+    "rol": 1
+  }
+}
+```
+
+---
+
+### GET /usuario
+
+Returns an array of all registered users.
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Example request**
+
+```bash
+curl http://localhost:3001/api/v1/usuario \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Users retrieved.",
+  "data": [
+    { "id_usuario": 1, "nombre": "Alice", "email": "alice@example.com", "rol": 3, "activo": true },
+    { "id_usuario": 2, "nombre": "Bob", "email": "bob@example.com", "rol": 2, "activo": true }
+  ]
+}
+```
+
+---
+
+### GET /usuario/buscar
+
+Search for active users by name. Returns up to 10 results.
+
+<Note>Requires authentication. Admin or Project Manager.</Note>
+
+**Query parameters**
+
+<ParamField query="nombre" type="string">Partial name to search for.</ParamField>
+
+**Example request**
+
+```bash
+curl "http://localhost:3001/api/v1/usuario/buscar?nombre=ada" \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Users found.",
+  "data": [
+    { "id_usuario": 42, "nombre": "Ada Lovelace", "email": "ada@example.com", "rol": 1 }
+  ]
+}
+```
+
+---
+
+### PUT /usuario/perfil
+
+Update the authenticated user's own name or email.
+
+<Note>Requires authentication. Any role.</Note>
+
+**Request body**
+
+<ParamField path="nombre" type="string">New display name.</ParamField>
+<ParamField path="email" type="string">New email address.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/usuario/perfil \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "nombre": "Ada Byron", "email": "ada.byron@example.com" }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Profile updated.",
+  "data": { "id_usuario": 42, "nombre": "Ada Byron", "email": "ada.byron@example.com" }
+}
+```
+
+---
+
+### PUT /usuario
+
+Change a user's role.
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Request body**
+
+<ParamField path="id_usuario" type="integer" required>ID of the user to update.</ParamField>
+<ParamField path="id_rol" type="integer" required>New role. `1` = Developer, `2` = Project Manager, `3` = Admin.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/usuario \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_usuario": 42, "id_rol": 2 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "User role updated.",
+  "data": { "id_usuario": 42, "id_rol": 2 }
+}
+```
+
+---
+
+### PUT /usuario/pm
+
+Promote a user to Project Manager (role `2`).
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Request body**
+
+<ParamField path="id_usuario" type="integer" required>ID of the user to promote.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/usuario/pm \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_usuario": 42 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "User promoted to Project Manager.",
+  "data": { "id_usuario": 42, "id_rol": 2 }
+}
+```
+
+---
+
+### PUT /usuario/estado
+
+Toggle a user's active/inactive status.
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Request body**
+
+<ParamField path="id_usuario" type="integer" required>ID of the user whose status to toggle.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/usuario/estado \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_usuario": 42 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "User status updated.",
+  "data": { "id_usuario": 42, "activo": false }
+}
+```
+
+---
+
+### PUT /usuario/admin/editar
+
+Edit any user's name or email as an admin.
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Request body**
+
+<ParamField path="id_usuario" type="integer" required>ID of the user to edit.</ParamField>
+<ParamField path="nombre" type="string">New display name.</ParamField>
+<ParamField path="email" type="string">New email address.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/usuario/admin/editar \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_usuario": 42, "nombre": "Ada Byron", "email": "ada.byron@example.com" }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "User updated.",
+  "data": { "id_usuario": 42, "nombre": "Ada Byron", "email": "ada.byron@example.com" }
+}
+```

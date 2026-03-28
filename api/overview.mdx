@@ -1,0 +1,154 @@
+---
+title: "API overview"
+description: "Base URL, authentication, response format, and error codes for the TaskFlow Pro API."
+---
+
+The TaskFlow Pro API is a REST API that accepts JSON request bodies and returns JSON responses. All endpoints are versioned under `/api/v1`.
+
+## Base URL
+
+```
+http://localhost:3001/api/v1
+```
+
+Every endpoint in this reference is relative to this base URL. For example, `POST /auth/login` means:
+
+```
+POST http://localhost:3001/api/v1/auth/login
+```
+
+## Interactive docs
+
+A Swagger UI is available at `http://localhost:3001/api-docs` once the backend server is running. Use it to explore and try endpoints directly in the browser.
+
+## Request format
+
+All requests with a body must send JSON and include the `Content-Type` header:
+
+```
+Content-Type: application/json
+```
+
+## Authentication
+
+Protected endpoints require a JWT token in the `Authorization` header using the Bearer scheme:
+
+```
+Authorization: Bearer <token>
+```
+
+Obtain a token by calling `POST /login`. Tokens expire after **30 minutes**, after which you must log in again.
+
+See [Authentication](/api/authentication) for full details.
+
+<CodeGroup>
+
+```bash curl
+curl http://localhost:3001/api/v1/usuario/me \
+  --header "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript fetch
+const response = await fetch('http://localhost:3001/api/v1/usuario/me', {
+  headers: {
+    'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+  }
+});
+```
+
+</CodeGroup>
+
+## Response format
+
+All responses share a consistent envelope structure.
+
+### Success response
+
+<ResponseField name="success" type="boolean" required>
+  Always `true` for successful responses.
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  Human-readable description of the result.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The response payload. Omitted when the endpoint returns no data (e.g., resource creation with no body).
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  Optional metadata such as pagination information. Omitted when not applicable.
+</ResponseField>
+
+```json Success response (with data)
+{
+  "success": true,
+  "message": "Inicio de sesion correcto",
+  "data": {
+    "usuario": {
+      "id": 1,
+      "nombre": "María García",
+      "email": "maria@taskflow.com",
+      "rol": "Project Manager"
+    },
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+}
+```
+
+```json Success response (no data)
+{
+  "success": true,
+  "message": "Usuario creado correctamente"
+}
+```
+
+### Error response
+
+<ResponseField name="success" type="boolean" required>
+  Always `false` for error responses.
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  Human-readable description of the error.
+</ResponseField>
+
+<ResponseField name="errors" type="object">
+  Detailed validation errors. Included only on `400` validation failures.
+</ResponseField>
+
+```json Error response (validation)
+{
+  "success": false,
+  "message": "Validation failed",
+  "errors": [
+    {
+      "field": "password",
+      "message": "Debe tener al menos una mayúscula"
+    }
+  ]
+}
+```
+
+```json Error response (auth)
+{
+  "success": false,
+  "message": "Credenciales invalidas"
+}
+```
+
+## HTTP status codes
+
+| Code | Meaning |
+| ---- | ------- |
+| `200` | Request succeeded. |
+| `201` | Resource created successfully. |
+| `400` | Bad request — invalid input or duplicate data (e.g., email already registered). |
+| `401` | Unauthorized — missing token, expired token, or invalid credentials. |
+| `403` | Forbidden — valid token but insufficient role permissions. |
+| `404` | Resource not found. |
+| `500` | Internal server error. |
+
+<Warning>
+  A `401` response means your token is missing or expired. A `403` response means your account does not have the role required for that endpoint. These are distinct — check the `message` field to distinguish between the two.
+</Warning>

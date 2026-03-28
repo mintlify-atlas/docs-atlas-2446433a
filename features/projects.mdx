@@ -1,0 +1,101 @@
+---
+title: "Projects"
+description: "Create, manage, and organize team projects in TaskFlow Pro."
+---
+
+Projects are the top-level containers in TaskFlow Pro. Tasks live inside projects, and every team member's work is organized under one or more projects.
+
+## What is a project?
+
+Each project has the following fields:
+
+| Field | Description |
+|---|---|
+| Name | A short, descriptive title for the project |
+| Description | Additional context about the project's goal |
+| Status | Either `ACTIVO` (active) or `ARCHIVADO` (archived) |
+| Owner | The user (Admin or PM) who created the project |
+
+## Project statuses
+
+<CardGroup cols={2}>
+  <Card title="ACTIVO">
+    The project is live. Tasks can be created and moved through the workflow. Shown with a green badge in the dashboard.
+  </Card>
+  <Card title="ARCHIVADO">
+    The project is closed. It remains visible for reference but no new tasks should be added. Shown with a grey badge.
+  </Card>
+</CardGroup>
+
+## Creating a project
+
+Only **Admins** and **Project Managers (PMs)** can create projects.
+
+<Steps>
+  <Step title="Open the Projects page">
+    Navigate to **Projects** in the sidebar. Click the **Nuevo proyecto** button in the top-right corner.
+  </Step>
+  <Step title="Fill in the details">
+    Enter a project name and description. Both fields are required.
+  </Step>
+  <Step title="Save">
+    Submit the form. The project is created immediately and appears in your project list with an `ACTIVO` status.
+  </Step>
+</Steps>
+
+## Viewing projects
+
+<Tabs>
+  <Tab title="Admin">
+    Admins see **all projects** across the entire organization on the Projects page, regardless of who created them.
+
+    The page header reads: *Todos los proyectos*.
+  </Tab>
+  <Tab title="Project Manager">
+    PMs see only **their own projects** — the ones they created and own.
+
+    The page header reads: *Tus proyectos*.
+  </Tab>
+</Tabs>
+
+## Editing a project
+
+Both Admins and PMs can edit project details (name and description).
+
+<Tabs>
+  <Tab title="Admin">
+    Admins can edit **any project**, regardless of who owns it.
+  </Tab>
+  <Tab title="Project Manager">
+    PMs can only edit projects **they own**. Attempting to edit another PM's project returns a `403 Forbidden` error.
+  </Tab>
+</Tabs>
+
+## Archiving a project
+
+Archiving marks a project as closed without deleting it or its tasks.
+
+<Tabs>
+  <Tab title="Admin">
+    Admins can archive **any project** from the Projects page using the **Archivar** button on a project card.
+  </Tab>
+  <Tab title="Project Manager">
+    PMs can only archive **projects they own**. The Archive button is available on each of your project cards. Attempting to archive a project you do not own returns a `401` error.
+  </Tab>
+</Tabs>
+
+## Deleting a project
+
+<Warning>
+Only **Admins** can delete projects. Deletion is permanent and cannot be undone.
+</Warning>
+
+Deleting a project also deletes all tasks that belong to it (cascade delete). The **Eliminar** (delete) button is only visible on project cards when you are logged in as an Admin.
+
+Before deleting a project, consider archiving it instead to preserve the task history.
+
+## Adding tasks to a project
+
+From any project card on the Projects page, click **Nueva tarea** to open the task creation modal. The new task is automatically linked to that project.
+
+See [Tasks](/features/tasks) for full details on creating and managing tasks.

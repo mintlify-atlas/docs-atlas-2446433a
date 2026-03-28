@@ -1,0 +1,400 @@
+---
+title: 'Tasks'
+description: 'Create, assign, retrieve, update status, and delete tasks.'
+---
+
+Base URL: `http://localhost:3001/api/v1`
+
+**Status values:** `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`
+
+**Priority values:** `LOW`, `MEDIUM`, `HIGH`
+
+---
+
+### POST /tareas
+
+Create a new task and assign it to a user.
+
+<Note>Requires authentication. Admin or Project Manager.</Note>
+
+**Request body**
+
+<ParamField path="titulo" type="string" required>Task title.</ParamField>
+<ParamField path="descripcion" type="string" required>Task description.</ParamField>
+<ParamField path="prioridad" type="string" required>Priority level (e.g. `HIGH`, `MEDIUM`, `LOW`).</ParamField>
+<ParamField path="due_date" type="string" required>Due date in `YYYY-MM-DD` format. Must not be in the past.</ParamField>
+<ParamField path="id_usuario" type="integer" required>ID of the user the task is assigned to.</ParamField>
+<ParamField path="project_id" type="integer" required>ID of the project this task belongs to.</ParamField>
+
+**Example request**
+
+```bash
+curl -X POST http://localhost:3001/api/v1/tareas \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "titulo": "Build login page",
+    "descripcion": "Implement the login UI and connect to /login endpoint.",
+    "prioridad": "HIGH",
+    "due_date": "2026-06-30",
+    "id_usuario": 42,
+    "project_id": 12
+  }'
+```
+
+**Example response** — `201 Created`
+
+```json
+{
+  "success": true,
+  "message": "Task created.",
+  "data": {
+    "id_tarea": 101,
+    "titulo": "Build login page",
+    "descripcion": "Implement the login UI and connect to /login endpoint.",
+    "prioridad": "HIGH",
+    "due_date": "2026-06-30",
+    "status": "TODO",
+    "assigned_to": 42,
+    "proyecto_id": 12
+  }
+}
+```
+
+---
+
+### GET /tareas
+
+Returns all tasks assigned to the authenticated user.
+
+<Note>Requires authentication. Any role.</Note>
+
+**Example request**
+
+```bash
+curl http://localhost:3001/api/v1/tareas \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Tasks retrieved.",
+  "data": [
+    {
+      "id_tarea": 101,
+      "titulo": "Build login page",
+      "prioridad": "HIGH",
+      "status": "IN_PROGRESS",
+      "due_date": "2026-06-30",
+      "proyecto_id": 12
+    }
+  ]
+}
+```
+
+---
+
+### GET /tareas/adm
+
+Returns all tasks across all projects. Results are paginated.
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Query parameters**
+
+<ParamField query="page" type="integer">Page number. Defaults to `1`.</ParamField>
+<ParamField query="limit" type="integer">Number of tasks per page. Defaults to `10`.</ParamField>
+
+**Example request**
+
+```bash
+curl "http://localhost:3001/api/v1/tareas/adm?page=1&limit=10" \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "All tasks retrieved.",
+  "data": [
+    { "id_tarea": 101, "titulo": "Build login page", "status": "IN_PROGRESS", "assigned_to": 42 },
+    { "id_tarea": 102, "titulo": "Write unit tests", "status": "TODO", "assigned_to": 43 }
+  ]
+}
+```
+
+---
+
+### GET /tareas/proyecto
+
+Returns all tasks belonging to a specific project.
+
+<Note>Requires authentication. Admin or Project Manager.</Note>
+
+**Request body**
+
+<ParamField path="id_proyecto" type="integer" required>ID of the project to retrieve tasks for.</ParamField>
+
+**Example request**
+
+```bash
+curl -X GET http://localhost:3001/api/v1/tareas/proyecto \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_proyecto": 12 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Tasks retrieved.",
+  "data": [
+    { "id_tarea": 101, "titulo": "Build login page", "status": "IN_PROGRESS" },
+    { "id_tarea": 102, "titulo": "Write unit tests", "status": "TODO" }
+  ]
+}
+```
+
+---
+
+### PUT /tareas/curso/dev
+
+Move the authenticated developer's own task to `IN_PROGRESS`.
+
+<Note>Requires authentication. Developer only.</Note>
+
+**Request body**
+
+<ParamField path="id_tarea" type="integer" required>ID of the task to move to `IN_PROGRESS`.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/tareas/curso/dev \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_tarea": 101 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Task moved to IN_PROGRESS.",
+  "data": { "id_tarea": 101, "status": "IN_PROGRESS" }
+}
+```
+
+---
+
+### PUT /tareas/curso
+
+Move any task to `IN_PROGRESS`.
+
+<Note>Requires authentication. Admin or Project Manager.</Note>
+
+**Request body**
+
+<ParamField path="id_tarea" type="integer" required>ID of the task to move to `IN_PROGRESS`.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/tareas/curso \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_tarea": 101 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Task moved to IN_PROGRESS.",
+  "data": { "id_tarea": 101, "status": "IN_PROGRESS" }
+}
+```
+
+---
+
+### PUT /tareas/review/dev
+
+Move the authenticated developer's own task to `IN_REVIEW`.
+
+<Note>Requires authentication. Developer only.</Note>
+
+**Request body**
+
+<ParamField path="id_tarea" type="integer" required>ID of the task to move to `IN_REVIEW`.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/tareas/review/dev \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_tarea": 101 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Task moved to IN_REVIEW.",
+  "data": { "id_tarea": 101, "status": "IN_REVIEW" }
+}
+```
+
+---
+
+### PUT /tareas/review
+
+Move any task to `IN_REVIEW`.
+
+<Note>Requires authentication. Admin or Project Manager.</Note>
+
+**Request body**
+
+<ParamField path="id_tarea" type="integer" required>ID of the task to move to `IN_REVIEW`.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/tareas/review \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_tarea": 101 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Task moved to IN_REVIEW.",
+  "data": { "id_tarea": 101, "status": "IN_REVIEW" }
+}
+```
+
+---
+
+### PUT /tareas/done
+
+Mark a task as `DONE`.
+
+<Note>Requires authentication. Admin or Project Manager.</Note>
+
+**Request body**
+
+<ParamField path="id_tarea" type="integer" required>ID of the task to mark as `DONE`.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/tareas/done \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_tarea": 101 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Task marked as DONE.",
+  "data": { "id_tarea": 101, "status": "DONE" }
+}
+```
+
+---
+
+### PUT /tareas/actualizar
+
+Fully update a task's fields.
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Request body**
+
+<ParamField path="id_tarea" type="integer" required>ID of the task to update.</ParamField>
+<ParamField path="titulo" type="string">New task title.</ParamField>
+<ParamField path="descripcion" type="string">New task description.</ParamField>
+<ParamField path="prioridad" type="string">Priority level. One of `LOW`, `MEDIUM`, `HIGH`.</ParamField>
+<ParamField path="due_date" type="string">Due date in ISO 8601 format.</ParamField>
+<ParamField path="assigned_to" type="integer">ID of the user to assign the task to.</ParamField>
+<ParamField path="proyecto_id" type="integer">ID of the project to move the task to.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/tareas/actualizar \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id_tarea": 101,
+    "titulo": "Build login page (revised)",
+    "prioridad": "MEDIUM",
+    "due_date": "2026-07-15",
+    "assigned_to": 43,
+    "proyecto_id": 12
+  }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Task updated.",
+  "data": {
+    "id_tarea": 101,
+    "titulo": "Build login page (revised)",
+    "prioridad": "MEDIUM",
+    "due_date": "2026-07-15",
+    "assigned_to": 43,
+    "proyecto_id": 12
+  }
+}
+```
+
+---
+
+### DELETE /tarea
+
+Delete a task permanently.
+
+<Note>Requires authentication. Admin or Project Manager.</Note>
+
+**Request body**
+
+<ParamField path="id_tarea" type="integer" required>ID of the task to delete.</ParamField>
+
+**Example request**
+
+```bash
+curl -X DELETE http://localhost:3001/api/v1/tarea \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_tarea": 101 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Task deleted.",
+  "data": { "id_tarea": 101 }
+}
+```

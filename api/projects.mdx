@@ -1,0 +1,230 @@
+---
+title: 'Projects'
+description: 'Create, retrieve, edit, archive, and delete projects.'
+---
+
+Base URL: `http://localhost:3001/api/v1`
+
+---
+
+### POST /proyecto
+
+Create a new project.
+
+<Note>Requires authentication. Admin or Project Manager.</Note>
+
+**Request body**
+
+<ParamField path="nombre" type="string" required>Project name.</ParamField>
+<ParamField path="descripcion" type="string" required>Project description.</ParamField>
+
+<Note>The project owner (`owner_id`) is automatically set to the authenticated user. You do not need to supply it.</Note>
+
+**Example request**
+
+```bash
+curl -X POST http://localhost:3001/api/v1/proyecto \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "Website Redesign",
+    "descripcion": "Full redesign of the marketing site."
+  }'
+```
+
+**Example response** — `201 Created`
+
+```json
+{
+  "success": true,
+  "message": "Project created.",
+  "data": {
+    "id_proyecto": 12,
+    "nombre": "Website Redesign",
+    "descripcion": "Full redesign of the marketing site."
+  }
+}
+```
+
+---
+
+### GET /proyecto
+
+Returns all projects.
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Example request**
+
+```bash
+curl http://localhost:3001/api/v1/proyecto \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Projects retrieved.",
+  "data": [
+    { "id_proyecto": 12, "nombre": "Website Redesign", "archivado": false },
+    { "id_proyecto": 13, "nombre": "Mobile App", "archivado": false }
+  ]
+}
+```
+
+---
+
+### GET /proyecto/pm
+
+Returns projects owned by the authenticated Project Manager.
+
+<Note>Requires authentication. Project Manager only.</Note>
+
+**Example request**
+
+```bash
+curl http://localhost:3001/api/v1/proyecto/pm \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Projects retrieved.",
+  "data": [
+    { "id_proyecto": 12, "nombre": "Website Redesign", "archivado": false }
+  ]
+}
+```
+
+---
+
+### PUT /proyecto
+
+Archive a project by ID.
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Request body**
+
+<ParamField path="id_proyecto" type="integer" required>ID of the project to archive.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/proyecto \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_proyecto": 12 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Project archived.",
+  "data": { "id_proyecto": 12, "archivado": true }
+}
+```
+
+---
+
+### PUT /proyecto/pm
+
+Archive one of the authenticated PM's own projects.
+
+<Note>Requires authentication. Project Manager only.</Note>
+
+**Request body**
+
+<ParamField path="id_proyecto" type="integer" required>ID of the project to archive.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/proyecto/pm \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_proyecto": 12 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Project archived.",
+  "data": { "id_proyecto": 12, "archivado": true }
+}
+```
+
+---
+
+### PUT /proyecto/editar
+
+Edit a project's name or description.
+
+<Note>Requires authentication. Admin or Project Manager.</Note>
+
+**Request body**
+
+<ParamField path="id_proyecto" type="integer" required>ID of the project to edit.</ParamField>
+<ParamField path="nombre" type="string">New project name.</ParamField>
+<ParamField path="descripcion" type="string">New project description.</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT http://localhost:3001/api/v1/proyecto/editar \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_proyecto": 12, "nombre": "Site Overhaul", "descripcion": "Updated scope." }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Project updated.",
+  "data": { "id_proyecto": 12, "nombre": "Site Overhaul", "descripcion": "Updated scope." }
+}
+```
+
+---
+
+### DELETE /proyecto
+
+Permanently delete a project and all of its tasks.
+
+<Warning>This action is irreversible. All tasks belonging to the project are also deleted.</Warning>
+
+<Note>Requires authentication. Admin only.</Note>
+
+**Request body**
+
+<ParamField path="id_proyecto" type="integer" required>ID of the project to delete.</ParamField>
+
+**Example request**
+
+```bash
+curl -X DELETE http://localhost:3001/api/v1/proyecto \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{ "id_proyecto": 12 }'
+```
+
+**Example response** — `200 OK`
+
+```json
+{
+  "success": true,
+  "message": "Project and all associated tasks deleted.",
+  "data": { "id_proyecto": 12 }
+}
+```

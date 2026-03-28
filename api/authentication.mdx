@@ -1,0 +1,256 @@
+---
+title: "Authentication"
+description: "Get a JWT token to authenticate API requests."
+---
+
+The TaskFlow Pro API uses JWT (JSON Web Tokens) for authentication. To access protected endpoints, you must first obtain a token by registering or logging in, then include it in every subsequent request.
+
+## How authentication works
+
+<Steps>
+  <Step title="Create an account or log in">
+    Call `POST /register` to create a new account, or `POST /login` if you already have one.
+  </Step>
+  <Step title="Receive a token">
+    A successful login returns an `accessToken` in the response body.
+  </Step>
+  <Step title="Include the token in requests">
+    Pass the token in the `Authorization` header as `Bearer <token>` on all protected endpoints.
+  </Step>
+  <Step title="Re-authenticate when the token expires">
+    Tokens expire after **30 minutes**. Call `POST /login` again to get a new token.
+  </Step>
+</Steps>
+
+---
+
+## Register
+
+```
+POST /register
+```
+
+Creates a new user account. The account is assigned the `Developer` role by default. No token is returned — log in after registering to get a token.
+
+### Request body
+
+<ParamField body="nombre" type="string" required>
+  The user's full name. Cannot be empty.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  A valid email address. Must be unique — registering with an existing email returns a `400` error.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The account password. Must meet all of the following rules:
+  - Minimum 8 characters
+  - At least one uppercase letter
+  - At least one number
+</ParamField>
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request POST \
+  --url http://localhost:3001/api/v1/register \
+  --header "Content-Type: application/json" \
+  --data '{
+    "nombre": "Carlos López",
+    "email": "carlos@example.com",
+    "password": "Secure123"
+  }'
+```
+
+```javascript fetch
+const response = await fetch('http://localhost:3001/api/v1/register', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    nombre: 'Carlos López',
+    email: 'carlos@example.com',
+    password: 'Secure123'
+  })
+});
+
+const data = await response.json();
+```
+
+</CodeGroup>
+
+### Response
+
+```json 201
+{
+  "success": true,
+  "message": "Usuario creado correctamente"
+}
+```
+
+<Note>
+  Registration does not return a token. After registering, call `POST /auth/login` with the same credentials to get your `accessToken`.
+</Note>
+
+---
+
+## Login
+
+```
+POST /login
+```
+
+Authenticates a user and returns a JWT access token.
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The registered email address.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The account password.
+</ParamField>
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request POST \
+  --url http://localhost:3001/api/v1/login \
+  --header "Content-Type: application/json" \
+  --data '{
+    "email": "carlos@example.com",
+    "password": "Secure123"
+  }'
+```
+
+```javascript fetch
+const response = await fetch('http://localhost:3001/api/v1/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    email: 'carlos@example.com',
+    password: 'Secure123'
+  })
+});
+
+const { data } = await response.json();
+const token = data.accessToken;
+```
+
+</CodeGroup>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` on successful login.
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  Confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object" required>
+  <Expandable title="properties" defaultOpen>
+    <ResponseField name="usuario" type="object" required>
+      <Expandable title="properties" defaultOpen>
+        <ResponseField name="id" type="number" required>
+          The user's unique identifier.
+        </ResponseField>
+        <ResponseField name="nombre" type="string" required>
+          The user's full name.
+        </ResponseField>
+        <ResponseField name="email" type="string" required>
+          The user's email address.
+        </ResponseField>
+        <ResponseField name="rol" type="string" required>
+          The user's role. One of `Admin`, `Project Manager`, or `Developer`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="accessToken" type="string" required>
+      JWT token to use in the `Authorization` header. Expires in 30 minutes.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```json 200
+{
+  "success": true,
+  "message": "Inicio de sesion correcto",
+  "data": {
+    "usuario": {
+      "id": 2,
+      "nombre": "María García",
+      "email": "maria@taskflow.com",
+      "rol": "Project Manager"
+    },
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwicm9sIjoiUHJvamVjdCBNYW5hZ2VyIiwiaWF0IjoxNzE3MDAwMDAwLCJleHAiOjE3MTcwMDE4MDB9.abc123"
+  }
+}
+```
+
+---
+
+## Using the token
+
+Include the `accessToken` from the login response in the `Authorization` header of every protected request:
+
+```
+Authorization: Bearer <accessToken>
+```
+
+<CodeGroup>
+
+```bash curl
+curl http://localhost:3001/api/v1/usuario/me \
+  --header "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript fetch
+const response = await fetch('http://localhost:3001/api/v1/usuario/me', {
+  headers: {
+    'Authorization': `Bearer ${accessToken}`
+  }
+});
+```
+
+</CodeGroup>
+
+<Tip>
+  Store the token in memory (e.g., a variable or state store) rather than `localStorage` to reduce XSS exposure. The token expires after 30 minutes, so plan to re-authenticate or prompt the user to log in again.
+</Tip>
+
+---
+
+## Token expiration
+
+Tokens are valid for **30 minutes** from the time of issue. Once expired, protected endpoints return a `401` response:
+
+```json Expired token
+{
+  "mensaje": "El token ha expirado"
+}
+```
+
+Call `POST /login` again to get a fresh token.
+
+---
+
+## Error responses
+
+| Status | Cause | Response message |
+| ------ | ----- | ---------------- |
+| `400` | Email already registered | `Email duplicado` |
+| `400` | Validation failure (e.g., weak password) | Field-level validation errors |
+| `401` | Wrong email or password | `Credenciales invalidas` |
+| `401` | Account deactivated | `Usuario desactivado, comunicate con el administrador` |
+| `401` | Token expired | `El token ha expirado` |
+| `403` | Valid token but insufficient role | `No tienes permiso para esta acción` |
+
+<Warning>
+  `401` and `403` are distinct. A `401` means authentication failed entirely — your token is missing, expired, or your credentials are wrong. A `403` means you are authenticated but your role does not permit the requested action.
+</Warning>

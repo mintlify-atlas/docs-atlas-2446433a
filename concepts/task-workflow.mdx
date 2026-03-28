@@ -1,0 +1,106 @@
+---
+title: "Task workflow"
+description: "How tasks move through states from creation to completion."
+---
+
+Every task in TaskFlow Pro has a `estado` (state) field that tracks where it sits in the delivery process. Tasks move forward through four states, and different roles control which transitions they can trigger.
+
+## The four states
+
+<Columns cols={4}>
+  <Card title="TODO" icon="circle-dashed">
+    The task has been created and assigned but work has not started. This is the default state for all new tasks.
+  </Card>
+  <Card title="IN_PROGRESS" icon="circle-half-stroke">
+    A developer is actively working on the task. The assigned developer or a PM/Admin has picked it up.
+  </Card>
+  <Card title="IN_REVIEW" icon="magnifying-glass">
+    Work is complete and the task is awaiting review or QA. Blocked until a PM or Admin marks it done.
+  </Card>
+  <Card title="DONE" icon="circle-check">
+    The task has been reviewed and accepted. Only a Project Manager or Admin can set this final state.
+  </Card>
+</Columns>
+
+## State transition diagram
+
+```text workflow
+TODO  ──────────────────►  IN_PROGRESS  ──────────────────►  IN_REVIEW  ──────────────────►  DONE
+        Dev (own task)                    Dev (own task)                   PM / Admin only
+        PM / Admin (any)                  PM / Admin (any)
+```
+
+<Note>
+  Transitions are one-directional. The API does not support moving a task backward (e.g., from `IN_REVIEW` back to `IN_PROGRESS`). If a task needs to be reworked, a PM or Admin must edit the task directly via `PUT /tareas/actualizar`.
+</Note>
+
+## Workflow step by step
+
+<Steps>
+  <Step title="Task created — TODO">
+    Any authenticated user can create a task via `POST /tareas`. The creator specifies the title, description, priority, due date, project, and the user to assign the task to. The state is automatically set to `TODO`.
+
+    The assigned developer can now see the task in their task list via `GET /tareas`.
+  </Step>
+  <Step title="Work begins — IN_PROGRESS">
+    When the developer is ready to start, they call the developer-specific endpoint to move their own task forward:
+
+    ```http developer endpoint
+    PUT /tareas/curso/dev
+    ```
+
+    <Badge color="blue" shape="pill">Developer</Badge> The service validates that `assigned_to` matches the requesting user's `id`. A developer cannot move a task assigned to someone else.
+
+    A Project Manager or Admin can move any task to `IN_PROGRESS` without the ownership restriction:
+
+    ```http pm and admin endpoint
+    PUT /tareas/curso
+    ```
+
+    <Badge color="purple" shape="pill">Project Manager</Badge> <Badge color="red" shape="pill">Admin</Badge>
+  </Step>
+  <Step title="Work complete — IN_REVIEW">
+    When the developer has finished, they submit the task for review:
+
+    ```http developer endpoint
+    PUT /tareas/review/dev
+    ```
+
+    <Badge color="blue" shape="pill">Developer</Badge> Again, the service checks that the requesting user is the one assigned to the task.
+
+    A PM or Admin can move any task to `IN_REVIEW` directly:
+
+    ```http pm and admin endpoint
+    PUT /tareas/review
+    ```
+
+    <Badge color="purple" shape="pill">Project Manager</Badge> <Badge color="red" shape="pill">Admin</Badge>
+  </Step>
+  <Step title="Accepted — DONE">
+    Only a Project Manager or Admin can close the loop and mark a task as done:
+
+    ```http pm and admin endpoint
+    PUT /tareas/done
+    ```
+
+    <Badge color="purple" shape="pill">Project Manager</Badge> <Badge color="red" shape="pill">Admin</Badge>
+
+    Once a task reaches `DONE` it is complete. The record remains in the database and is visible in task lists and project views.
+  </Step>
+</Steps>
+
+## Who can trigger each transition
+
+| Transition | Developer (own task) | Developer (other's task) | PM / Admin |
+|---|:---:|:---:|:---:|
+| TODO → IN_PROGRESS | ✓ | — | ✓ |
+| IN_PROGRESS → IN_REVIEW | ✓ | — | ✓ |
+| IN_REVIEW → DONE | — | — | ✓ |
+
+## Deleting a task
+
+Tasks can be deleted before or after completion with `DELETE /tarea`. Only a Project Manager or Admin can delete tasks. Deleting a task also deletes all of its comments due to the `ON DELETE CASCADE` constraint on the `comments` table.
+
+<Warning>
+  Task deletion is permanent. There is no soft delete on tasks — once removed, the task and all associated comments are gone from the database.
+</Warning>

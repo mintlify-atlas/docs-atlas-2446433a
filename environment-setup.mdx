@@ -1,0 +1,122 @@
+---
+title: "Environment setup"
+description: "Configure backend environment variables and database for TaskFlow Pro."
+---
+
+## Backend environment variables
+
+The backend reads all configuration from a `.env` file located at `back/.env`. Copy the provided example file to get started:
+
+```bash
+cd back
+cp .env.example .env
+```
+
+Then edit `.env` with your PostgreSQL connection details and a secure secret key.
+
+### Variable reference
+
+<ParamField path="HOSTDB" type="string" required>
+  Hostname of your PostgreSQL server. Use `localhost` when running PostgreSQL on the same machine.
+</ParamField>
+
+<ParamField path="USERDB" type="string" required>
+  PostgreSQL username that has access to the `gestor` database. Defaults to `postgres` in the example file.
+</ParamField>
+
+<ParamField path="PASSWORDDB" type="string" required>
+  Password for the PostgreSQL user specified in `USERDB`.
+</ParamField>
+
+<ParamField path="DATABASEDB" type="string" required>
+  Name of the PostgreSQL database. Must be set to `gestor` (or whatever name you gave when creating the database manually).
+</ParamField>
+
+<ParamField path="PORTDB" type="number" required>
+  Port PostgreSQL is listening on. The default PostgreSQL port is `5432`.
+</ParamField>
+
+<ParamField path="TOKEN" type="string" required>
+  Secret key used to sign JWT tokens and as the pepper for Argon2 password hashing. Must be a long, random, unpredictable string in production.
+</ParamField>
+
+<Warning>
+  Never commit your `.env` file to version control. The `TOKEN` value is used for both JWT signing and password hashing — if it is leaked, all existing password hashes and issued tokens are compromised. Rotate it immediately if exposed.
+</Warning>
+
+### Example `.env` file
+
+```bash back/.env
+USERDB=postgres
+HOSTDB=localhost
+DATABASEDB=gestor
+PASSWORDDB=your_password_here
+PORTDB=5432
+
+TOKEN=your_long_random_secret_here
+```
+
+---
+
+## Database setup
+
+### 1. Create the database
+
+TaskFlow Pro uses a PostgreSQL database named `gestor`. Create it manually using pgAdmin or the `psql` CLI before running migrations.
+
+<CodeGroup>
+  ```sql psql
+  CREATE DATABASE gestor;
+  ```
+</CodeGroup>
+
+<Note>
+  The database name must match the value you set for `DATABASEDB` in your `.env` file. If you use a different name, update both.
+</Note>
+
+### 2. Run migrations
+
+Migrations create all tables and relationships. Run them from the `back/` directory after your `.env` is configured.
+
+<CodeGroup>
+  ```bash Terminal
+  cd back
+  npx knex migrate:latest
+  ```
+</CodeGroup>
+
+Knex tracks applied migrations in the `knex_migrations` table, so re-running this command is safe — it only applies new migrations.
+
+### 3. Seed the database
+
+The seeder (`back/seeds/01_seder_inicial.js`) populates the database with three users, two sample projects, five tasks with varying statuses and priorities, and three comments.
+
+<CodeGroup>
+  ```bash Terminal
+  npx knex seed:run
+  ```
+</CodeGroup>
+
+The following accounts are created by the seeder:
+
+| Name | Email | Password | Role |
+|---|---|---|---|
+| Admin User | `admin@taskflow.com` | `Admin123!` | Admin (role 3) |
+| María García | `maria@taskflow.com` | `Maria123!` | Project Manager (role 2) |
+| Carlos López | `carlos@taskflow.com` | `Carlos123!` | Developer (role 1) |
+
+<Warning>
+  The seeder does not clear existing data before inserting. Running `npx knex seed:run` on a database that already has users will fail with a duplicate key error. If you need to re-seed, truncate the `users`, `projects`, `tasks`, and `comments` tables first.
+</Warning>
+
+---
+
+## Frontend configuration
+
+The frontend does not use environment variables. All API requests are hardcoded to:
+
+```
+http://localhost:3001/api/v1
+```
+
+Ensure the backend server is running on port `3001` before starting the frontend dev server.
